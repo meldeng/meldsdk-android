@@ -188,7 +188,7 @@ internal class CoinmeWebCheckout(
                     MeldError(
                         orderId,
                         message["code"] as? String ?: MeldErrorCode.PRESENTATION_FAILED.raw,
-                        message["message"] as? String ?: "Coinme checkout error",
+                        message["message"] as? String ?: "Polygon checkout error",
                         message["detail"] as? String,
                         message["recoverable"] == true,
                     ),

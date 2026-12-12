@@ -338,9 +338,11 @@ HTTPS widget origins (no URL credentials or nonstandard ports); Banxa keeps its 
 signature. Widget origin checks also apply when mounting a declared protocol. Arbitrary iframe
 orders no longer default to Mercuryo. Integrators must not strip metadata to force fallback.
 
-## Coinme card (`COINME_VAULT`)
+## Polygon (formerly Coinme) card (`COINME_VAULT`)
 
-A Coinme card order (`VENDOR_SDK / COINME_VAULT / 1`, `CREDIT_DEBIT_CARD`) runs Coinme's checkout in a
+Coinme, Inc. is now Polygon Labs Payments. The API values stay `COINME`.
+
+A Polygon card order (`VENDOR_SDK / COINME_VAULT / 1`, `CREDIT_DEBIT_CARD`) runs Polygon's checkout in a
 WebView inside `host`, the way Banxa's card checkout runs: the bundled Meld web SDK shows the
 customer's saved Coinme cards and "Use a new card", Coinme's secure card fields (VGS iframes, so card
 data never reaches this SDK or your app) and Coinme's Risk session. No Coinme library is added to your
