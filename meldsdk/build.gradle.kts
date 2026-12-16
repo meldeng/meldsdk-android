@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "io.meld.sdk"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 24
@@ -46,6 +46,7 @@ dependencies {
     implementation(libs.androidx.browser)
     implementation(libs.androidx.webkit)
     implementation(libs.androidx.annotation)
+    implementation(libs.primer.android)
     implementation(libs.play.services.wallet) {
         // Wallet uses Maps only for LatLng in wallet objects the SDK never builds, and Maps' manifest
         // requires OpenGL ES 2 of every app.

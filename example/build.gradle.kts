@@ -16,7 +16,7 @@ fun secret(key: String): String = System.getenv(key) ?: secrets.getProperty(key)
 
 android {
     namespace = "io.meld.demo"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "io.meld.demo"

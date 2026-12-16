@@ -6,6 +6,7 @@ import android.content.Context
 import android.util.Log
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
+import io.meld.sdk.banxa.BanxaGooglePayAdapter
 import io.meld.sdk.coinme.CoinmeCardAdapter
 import io.meld.sdk.hosted.HostedWalletLinkAdapter
 import io.meld.sdk.hosted.MainScheduler
@@ -238,6 +239,7 @@ object Meld {
         UpholdCardAdapter(),
         // Banxa carries no widget URL; its legacy signature uses the provider identity.
         BanxaCardAdapter(),
+        BanxaGooglePayAdapter(),
         MercuryoCardAdapter(),
         HostedWalletLinkAdapter(),
         CoinmeCardAdapter(),
