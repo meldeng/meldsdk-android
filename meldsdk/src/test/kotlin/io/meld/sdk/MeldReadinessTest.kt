@@ -1,5 +1,6 @@
 package io.meld.sdk
 
+import io.meld.sdk.banxa.BanxaGooglePayAdapter
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.ViewGroup
@@ -58,7 +59,7 @@ class MeldReadinessTest {
 
     @Test
     fun `every built-in adapter without its own check answers from its capabilities`() {
-        for (adapter in Meld.adapters.filterNot { it is HostedWalletLinkAdapter }) {
+        for (adapter in Meld.adapters.filterNot { it is HostedWalletLinkAdapter || it is BanxaGooglePayAdapter }) {
             for (key in adapter.presentations) {
                 val answers = ask(adapter, query(key.paymentMethodType, key.presentation))
                 clock.advance()

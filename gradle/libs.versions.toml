@@ -1,5 +1,5 @@
 [versions]
-agp = "8.7.3"
+agp = "8.9.1"
 kotlin = "2.0.21"
 androidx-webkit = "1.14.0"
 androidx-annotation = "1.9.1"
@@ -9,7 +9,8 @@ androidx-browser = "1.8.0"
 androidx-lifecycle = "2.8.7"
 compose-bom = "2024.10.01"
 coroutines = "1.8.1"
-play-services-wallet = "20.0.0"
+play-services-wallet = "19.5.0"
+primer = "2.55.0"
 junit = "4.13.2"
 json = "20240303"
 vanniktech-publish = "0.30.0"
@@ -26,6 +27,7 @@ compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = 
 compose-ui = { group = "androidx.compose.ui", name = "ui" }
 compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+primer-android = { group = "io.primer", name = "android", version.ref = "primer" }
 play-services-wallet = { group = "com.google.android.gms", name = "play-services-wallet", version.ref = "play-services-wallet" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }

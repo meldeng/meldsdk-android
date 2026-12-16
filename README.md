@@ -24,8 +24,8 @@ dependencies {
 ```
 
 `mavenCentral()` is in the default repositories of new Android projects; add it if yours doesn't
-have it. Requires `minSdk 24`, `compileSdk 34` or later and Android Gradle plugin 8.1.1 or later
-(set by `androidx.webkit` 1.14.0). The library declares `INTERNET` and `CAMERA` permissions (camera
+have it. Requires `minSdk 24`, `compileSdk 36` or later and Android Gradle plugin 8.9.1 or later
+(set by `androidx.core` 1.17.0, which Primer's Android SDK depends on). The library declares `INTERNET` and `CAMERA` permissions (camera
 is used for in-widget KYC document/selfie capture). Google Pay adds more; see
 [Google Pay](#google-pay).
 
@@ -326,7 +326,7 @@ not customer eligibility, device readiness or financial authorization. For devic
 registry currently supports version 1 card protocols `MERCURYO_WIDGET` and `UPHOLD_WIDGET` on `EMBEDDED_WIDGET`, and
 `BANXA_CHECKOUT` on `VENDOR_SDK` — Banxa's card form is presented by Banxa's own SDK, and `surface`
 names what the provider exposes — plus `GOOGLE_PAY` on `PROVIDER_HOSTED` with
-`COINBASE_PAYMENT_LINK`. Provider identity does not select a declared protocol.
+`COINBASE_PAYMENT_LINK` and `GOOGLE_PAY` on `VENDOR_SDK` with `BANXA_CHECKOUT`. Provider identity does not select a declared protocol.
 
 Apple Pay is not presented on Android; every Apple Pay protocol is declined. Do not create an
 order for an unsupported surface; offer an explicitly supported alternative before create. For an
@@ -375,7 +375,20 @@ Link Coinme's privacy policy from your app's privacy policy.
 
 ## Google Pay
 
-Google Pay runs through the provider's own payment page (Coinbase, protocol
+Banxa Google Pay (`BANXA_CHECKOUT` on `VENDOR_SDK`) is presented natively by Primer's Android SDK
+from the order's client token: the customer sees only Google Pay's sheet, and no WebView is involved.
+It reports `embeddable = false`, `surface = "native-googlepay"` and `requiresUserGesture = true`.
+Your app still needs its own Google Pay production approval (below). Failures carry `e.detail`
+`banxa_google_pay_failed:<Primer error id>`, or `banxa_google_pay_failed:presentation_deadline` when
+the sheet does not open within 20 seconds. Primer calls a Wallet 19.x method that Wallet 20 removed, so keep
+`play-services-wallet` on 19.x: with 20.0.0 or later, or with Wallet excluded, readiness answers
+`Unavailable` and mounting throws `MeldMountException.Unsupported` instead of crashing. `onReady`
+fires once Google Pay's sheet is on screen. If the host goes away (see [Mount](#mount)) before the
+SDK asks Primer for the sheet, the payment fails with `PRESENTATION_FAILED` and `detail`
+`banxa_google_pay_failed:host_detached`; once the sheet may be up, the session ends and reports
+`PAYMENT_OUTCOME_UNKNOWN`.
+
+Coinbase Google Pay runs through the provider's own payment page (protocol
 `COINBASE_PAYMENT_LINK` on `PROVIDER_HOSTED`). The SDK loads that page out of sight, presses its
 Google Pay button once, and the customer sees only Google Pay's own sheet. Such an order reports
 `embeddable = false`, `surface = "native-wallet"` and `requiresUserGesture = true`.
@@ -384,11 +397,11 @@ Google Pay button once, and the customer sees only Google Pay's own sheet. Such 
 
 The SDK cannot meet these for you:
 
-- **Your own provider account.** Orders run on your own Coinbase project, with guest checkout and
+- **Your own provider account (Coinbase).** Coinbase orders run on your own Coinbase project, with guest checkout and
   Google Pay enabled. The payment runs on your credentials, not Meld's. The one exception today is
   Coinbase's one-time-code check, which Meld signs with a Meld key.
-- **Google approval, applied for by you.** Google lets an app run production Google Pay in a WebView
-  only once its integration is published. Follow Google's
+- **Google approval, applied for by you.** Google lets an app run production Google Pay, natively or in
+  a WebView, only once its integration is published. Follow Google's
   [Publish your integration](https://developers.google.com/pay/api/android/guides/test-and-deploy/publish-your-integration)
   guide: submit your app in the [Google Pay & Wallet Console](https://pay.google.com/business/console),
   and once it is approved, publish it on Google Play. Without approval, Google Pay shows
@@ -396,12 +409,13 @@ The SDK cannot meet these for you:
 - **A release-signed build for production orders.** Google's production environment needs your app
   signed with its release key; the debug key does not work there. A debug build cannot run a
   production order, so test debug builds with `sandbox-` orders (see [Testing](#testing)).
-- **Build:** `compileSdk 34` or later, Android Gradle plugin 8.1.1 or later, `minSdk 24`.
-- **Device:** Android System WebView 137 or later and Google Play services 25.18.30 or later. On a
-  WebView without Payment Request support, `Meld.capabilities` reports `unsupported`.
+- **Build:** `compileSdk 36` or later, Android Gradle plugin 8.9.1 or later, `minSdk 24`.
+- **Device:** Google Play services 25.18.30 or later. Coinbase also needs Android System WebView 137
+  or later: on a WebView without Payment Request support, `Meld.capabilities` reports `unsupported`.
+  Banxa uses no WebView.
 - **A physical phone.** Coinbase accepts only device-tokenized cards (`CRYPTOGRAM_3DS`), which an
-  emulator cannot hold, so Google Pay never works on one.
-- Do not intercept the WebView's requests with your own HTTP client.
+  emulator cannot hold, so Coinbase Google Pay never works on one.
+- Coinbase: do not intercept the WebView's requests with your own HTTP client.
 
 ### Testing
 
@@ -483,19 +497,20 @@ logs the reason under the `MeldSDK` tag.
   or you unmount. `Meld.mount(order, host, handlers)` still works, but there `host` only locates the
   Activity and the payment ends when `host` leaves its window. Hold the handle until a terminal
   callback.
-- **`onReady`** means the sheet was requested. A wallet this device or customer cannot pay with
+- **`onReady`** means the sheet was requested (Coinbase) or is on screen (Banxa). A wallet this device or customer cannot pay with
   reports `onError` with `PAYMENT_METHOD_UNAVAILABLE` (no attempt exists; offer another method).
   Once the sheet may be up, an interrupted session reports `PAYMENT_OUTCOME_UNKNOWN`: track the
   order and never pay it again.
-- Unmounting after `onPaymentSubmitted` keeps the page alive for up to 60 seconds so the provider
-  can finish confirming. Settlement is still the webhook.
+- Coinbase: unmounting after `onPaymentSubmitted` keeps the page alive for up to 60 seconds so the
+  provider can finish confirming. Banxa has no page; its session has already ended by then.
+  Settlement is still the webhook.
 
 ### What the SDK adds to your app
 
 - The `org.chromium.intent.action.PAY`, `IS_READY_TO_PAY` and `UPDATE_PAYMENT_DETAILS` package
-  queries, through which the page's Payment Request reaches Google Pay.
-- Google Play services Wallet (`com.google.android.gms:play-services-wallet` 20.0.0), for readiness
-  only. Your merged manifest gains the `com.google.android.gms.wallet.api.enabled` and
+  queries, through which Coinbase's page reaches Google Pay.
+- Google Play services Wallet (`com.google.android.gms:play-services-wallet` 19.5.0), for readiness
+  and for Banxa's sheet. Your merged manifest gains the `com.google.android.gms.wallet.api.enabled` and
   `com.google.android.gms.version` meta-data and the non-exported
   `com.google.android.gms.common.api.GoogleApiActivity`. You can leave Wallet out:
 
@@ -505,7 +520,9 @@ logs the reason under the `MeldSDK` tag.
   }
   ```
 
-  Google Pay orders still mount, and readiness answers `Unknown`. A minified build needs no rules of
+  Do this only if you don't offer Banxa Google Pay: without Wallet, Banxa Google Pay rows read
+  `Unavailable` and mounting one throws `MeldMountException.Unsupported`. Coinbase Google Pay orders
+  still mount, and their readiness answers `Unknown`. A minified build needs no rules of
   your own: the SDK's consumer R8 rules let Wallet be missing.
 - Nothing from Google Maps. Wallet uses `play-services-maps` only for the `LatLng` of its loyalty,
   offer and gift card objects, which the SDK never builds, so the SDK excludes it, and your merged
@@ -520,7 +537,7 @@ logs the reason under the `MeldSDK` tag.
 | A production order fails in a debug build | Google Pay's production environment does not accept the debug key | Run production orders from a build signed with your release key. In debug builds, use `sandbox-` orders |
 | `onError` with `PAYMENT_METHOD_UNAVAILABLE` and `detail` `onramp_api.load_error:ERROR_CODE_GUEST_GOOGLE_PAY_NOT_SUPPORTED` | No device-tokenized card in Google Wallet that the provider accepts | Offer another method; check readiness before create next time |
 | `Meld.capabilities(order).surface == "unsupported"` for a Google Pay order | The WebView lacks Payment Request or WebMessageListener support, or the order declares a protocol or version this build does not know | Update Android System WebView to 137 or later, or the SDK |
-| `onError` with `PRESENTATION_FAILED` and `detail` `presentation_deadline` | The sheet did not open within 8 seconds of the press | Create a new order. If it repeats, check the device meets [What you need](#what-you-need) |
+| `onError` with `PRESENTATION_FAILED` and `detail` `presentation_deadline` | The sheet did not open in time: 8 seconds after the press for Coinbase, 20 seconds after mount for Banxa | Create a new order. If it repeats, check the device meets [What you need](#what-you-need) |
 | Google Pay fails on an emulator | Emulators cannot hold a device-tokenized card | Use a physical phone |
 
 ## License
