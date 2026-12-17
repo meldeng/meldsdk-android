@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- The widget loads over HTTPS in a WebView. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -33,6 +34,12 @@
         <meta-data
             android:name="com.google.android.gms.wallet.api.enabled"
             android:value="true" />
+
+        <!-- Primer hosts the Banxa Google Pay sheet in this Activity; its own theme is opaque and blacks out the app behind the sheet. -->
+        <activity
+            android:name="io.primer.paymentMethodCoreUi.core.ui.HeadlessActivity"
+            android:theme="@style/Theme.AppCompat.PrimerUniversalCheckout"
+            tools:replace="android:theme" />
     </application>
 
 </manifest>
