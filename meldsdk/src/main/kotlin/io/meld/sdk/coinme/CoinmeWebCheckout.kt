@@ -87,7 +87,7 @@ internal class CoinmeWebCheckout(
         // 1.2.0 and Risk 1.1.1 web SDKs). Update deliberately when the bundle is revved; drift fails the
         // mount rather than silently running other checkout code.
         internal const val EXPECTED_BUNDLE_SHA256 =
-            "a56b784d20cc7540c486e7a98013d64cf26d91ff3e4aa7d5e2f74a7161223db8"
+            "ac9c8ad7db911bc7b8934894cbb737a34054aaf4a424838244b7279821dc5fdc"
 
         /**
          * The origin the bootstrap page claims; nothing is served or fetched from it. Ours, not Coinme's

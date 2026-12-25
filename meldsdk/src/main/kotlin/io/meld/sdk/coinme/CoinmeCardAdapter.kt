@@ -16,9 +16,12 @@ import io.meld.sdk.MeldProviderSession
  * the device, so no Coinme library ships in this SDK. Settlement arrives by webhook.
  */
 internal class CoinmeCardAdapter : MeldAdapter {
-    override val label = "Coinme card (CREDIT_DEBIT_CARD / VENDOR_SDK COINME_VAULT)"
+    override val label = "Coinme card (CREDIT_DEBIT_CARD or PAYOUT_TO_CARD / VENDOR_SDK COINME_VAULT)"
 
-    override val presentations = listOf(AdapterPresentation(CoinmeOrder.PAYMENT_METHOD, CoinmeOrder.PRESENTATION))
+    override val presentations = listOf(
+        AdapterPresentation(CoinmeOrder.PAYMENT_METHOD, CoinmeOrder.PRESENTATION),
+        AdapterPresentation(CoinmeOrder.PAYOUT_METHOD, CoinmeOrder.PRESENTATION),
+    )
 
     override val capabilities = MeldCapabilities(embeddable = true, surface = "embedded", requiresUserGesture = false)
 

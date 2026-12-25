@@ -3471,6 +3471,13 @@ sdk=coinme}return sdk}}})();
         }
     }
 
+    /** A card sell (PAYOUT_TO_CARD) runs the same form, but only to save a payout card. */
+    function coinmePayoutAdmissionError(order) {
+        const declined = coinmeAdmissionError(order);
+        if (declined) return declined;
+        return coinmeOrder(order).payout ? null : 'its Coinme session is not a payout';
+    }
+
     function coinmeSdk(sdk) {
         if (
             !sdk ||
@@ -4474,6 +4481,20 @@ sdk=coinme}return sdk}}})();
             label: 'Coinme card (CREDIT_DEBIT_CARD / VENDOR_SDK)',
             matches: () => false,
             admissionError: coinmeAdmissionError,
+            capabilities: { embeddable: true, surface: 'embedded', requiresUserGesture: false },
+            mount: mountCoinmeCard,
+        },
+        {
+            name: 'coinme-card-payout',
+            presentation: {
+                paymentMethodType: 'PAYOUT_TO_CARD',
+                surface: 'VENDOR_SDK',
+                protocol: 'COINME_VAULT',
+                version: 1,
+            },
+            label: 'Coinme payout card (PAYOUT_TO_CARD / VENDOR_SDK)',
+            matches: () => false,
+            admissionError: coinmePayoutAdmissionError,
             capabilities: { embeddable: true, surface: 'embedded', requiresUserGesture: false },
             mount: mountCoinmeCard,
         },
