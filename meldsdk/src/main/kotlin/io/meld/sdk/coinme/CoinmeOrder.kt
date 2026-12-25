@@ -17,11 +17,15 @@ internal class CoinmeOrder private constructor(
     companion object {
         val PRESENTATION = MeldHeadlessPresentation("VENDOR_SDK", "COINME_VAULT", 1)
         const val PAYMENT_METHOD = "CREDIT_DEBIT_CARD"
+
+        /** A card sell: the same form, saving a payout card. */
+        const val PAYOUT_METHOD = "PAYOUT_TO_CARD"
         const val CREATE_CUSTOMER_AUTH_TOKEN = "CREATE_CUSTOMER_AUTH_TOKEN"
         const val CREATE_PAYMENT_SESSION = "CREATE_PAYMENT_SESSION"
 
         fun parse(order: MeldOrder, environment: MeldEnvironment): CoinmeOrder? {
-            if (order.headlessPresentation != PRESENTATION || order.paymentMethodType != PAYMENT_METHOD) return null
+            if (order.headlessPresentation != PRESENTATION) return null
+            if (order.paymentMethodType != PAYMENT_METHOD && order.paymentMethodType != PAYOUT_METHOD) return null
             val id = order.id?.takeIf { it.isNotEmpty() } ?: return null
             val details = order.paymentMethodResponseDetails ?: return null
             val data = details["sdkSessionData"] as? Map<*, *> ?: return null
@@ -31,6 +35,7 @@ internal class CoinmeOrder private constructor(
                 else -> return null
             }
             if (live != (environment == MeldEnvironment.PRODUCTION)) return null
+            if (order.paymentMethodType == PAYOUT_METHOD && data["paymentProcessAssociation"] != "SELL") return null
             val actions = try {
                 PaymentActionDescriptor.parse(order, environment)
             } catch (_: PaymentActionException) {

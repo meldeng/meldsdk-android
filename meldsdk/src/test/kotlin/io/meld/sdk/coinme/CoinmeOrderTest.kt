@@ -106,6 +106,21 @@ class CoinmeOrderTest {
     }
 
     @Test
+    fun `a card sell is admitted under PAYOUT_TO_CARD only with a SELL session`() {
+        val sell = orderMap(paymentMethodType = "PAYOUT_TO_CARD", sessionData = { it["paymentProcessAssociation"] = "SELL" })
+
+        assertTrue(Meld.adapterFor(MeldOrder.fromMap(sell)) is CoinmeCardAdapter)
+        assertNotNull(parse(sell))
+        assertTrue(
+            Meld.presentationCapabilities(MeldHeadlessPresentation("VENDOR_SDK", "COINME_VAULT", 1), "PAYOUT_TO_CARD")
+                .embeddable,
+        )
+        val notSell = orderMap(paymentMethodType = "PAYOUT_TO_CARD")
+        assertNull(parse(notSell))
+        assertEquals("unsupported", Meld.capabilities(MeldOrder.fromMap(notSell)).surface)
+    }
+
+    @Test
     fun `the order's Coinme environment must match the configured one`() {
         val live = orderMap(environment = "live")
 

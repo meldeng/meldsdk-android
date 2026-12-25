@@ -342,7 +342,8 @@ orders no longer default to Mercuryo. Integrators must not strip metadata to for
 
 Coinme, Inc. is now Polygon Labs Payments. The API values stay `COINME`.
 
-A Polygon card order (`VENDOR_SDK / COINME_VAULT / 1`, `CREDIT_DEBIT_CARD`) runs Polygon's checkout in a
+A Polygon card order (`VENDOR_SDK / COINME_VAULT / 1`, `CREDIT_DEBIT_CARD`, or `PAYOUT_TO_CARD` for a card sell
+whose session says `paymentProcessAssociation: "SELL"`) runs Polygon's checkout in a
 WebView inside `host`, the way Banxa's card checkout runs: the bundled Meld web SDK shows the
 customer's saved Coinme cards and "Use a new card", Coinme's secure card fields (VGS iframes, so card
 data never reaches this SDK or your app) and Coinme's Risk session. No Coinme library is added to your
