@@ -306,6 +306,21 @@ object Meld {
     ): MeldWidgetHandle = mountWith(order, handlers) { adapter, gated -> adapter.mount(order, host, gated) }
 
     /**
+     * [mount] into a host [ViewGroup], with a [theme] for the payment form: colours, corner radius and
+     * font. Applied by a form that supports it, today the Banxa card form; other surfaces ignore it.
+     * A value the form cannot use is dropped on its own, so a theme never makes this throw, and a null
+     * theme is the same as the three-argument call.
+     */
+    @JvmStatic
+    @Throws(MeldMountException::class)
+    fun mount(
+        order: MeldOrder,
+        host: ViewGroup,
+        handlers: MeldEventHandlers,
+        theme: MeldTheme?,
+    ): MeldWidgetHandle = mountWith(order, handlers) { adapter, gated -> adapter.mount(order, host, gated, theme) }
+
+    /**
      * Mount an order whose surface draws into no view of yours (`capabilities.embeddable == false`) for
      * the life of [activity]. The payment ends only when [activity] is destroyed or you call
      * `handle.unmount()`, not when one of your views leaves its window. An embeddable order throws

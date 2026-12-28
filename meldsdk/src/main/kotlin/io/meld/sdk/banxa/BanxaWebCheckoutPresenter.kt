@@ -9,6 +9,8 @@ import io.meld.sdk.MeldEvent
 import io.meld.sdk.MeldEventHandlers
 import io.meld.sdk.MeldMountException
 import io.meld.sdk.MeldProviderSession
+import io.meld.sdk.MeldResolvedTheme
+import io.meld.sdk.MeldTheme
 import io.meld.sdk.WebViewHost
 import org.json.JSONArray
 
@@ -35,15 +37,19 @@ internal class BanxaWebCheckoutPresenter : BanxaCheckoutPresenter {
         orderId: String?,
         host: ViewGroup,
         handlers: MeldEventHandlers,
+        theme: MeldTheme?,
     ): MeldProviderSession {
         val bundle = loadBundle(host.context)
-        val theme = loadTheme(host.context)
+        val tokens = loadTheme(host.context)
+        // Resolved here, at mount: a value the form cannot use is logged when the integrator calls
+        // mount, and what the form shows cannot change under a caller who keeps the theme around.
+        val resolved = MeldResolvedTheme.resolve(theme)
         val session = WebViewHost(
             url = PAGE_ORIGIN,
             orderId = orderId,
             handlers = handlers,
             allowedOrigins = ALLOWED_ORIGINS,
-            htmlContent = bootstrapHtml(bundle, theme, clientToken),
+            htmlContent = bootstrapHtml(bundle, tokens, clientToken, resolved),
             // The bootstrap is local HTML, so it finishes loading almost immediately — long before
             // Primer has fetched its configuration. Letting that count as ready fired onReady on an
             // empty frame and the one-shot latch then discarded the real banxa:ready, so an expired
@@ -175,8 +181,27 @@ internal class BanxaWebCheckoutPresenter : BanxaCheckoutPresenter {
          * here is Primer's: `ready`, `payment-start`, `payment-success`, `payment-failure`,
          * `payment-cancel`, plus card-level `card-error` (inline field validation, deliberately not
          * surfaced — see [interpret]).
+         *
+         * [theme] is the integrator's, already validated. Its tokens follow the SDK's own phone tuning
+         * in the same rule, so a value the integrator sets wins and everything else keeps the default.
+         * Primer's default tokens are declared again ahead of both, so the ones it derives follow the
+         * theme. With no theme the page is byte-for-byte what it was before theming existed.
          */
-        internal fun bootstrapHtml(bundleJs: String, themeCss: String, clientToken: String): String {
+        /** The declarations inside the theme stylesheet's one rule, or "" when it has no such rule. */
+        internal fun defaultTokenDeclarations(themeCss: String): String {
+            val open = themeCss.indexOf("primer-checkout{")
+            val close = themeCss.lastIndexOf('}')
+            if (open < 0 || close <= open) return ""
+            val body = themeCss.substring(open + "primer-checkout{".length, close).trim()
+            return if (body.isEmpty() || body.endsWith(";")) body else "$body;"
+        }
+
+        internal fun bootstrapHtml(
+            bundleJs: String,
+            themeCss: String,
+            clientToken: String,
+            theme: MeldResolvedTheme? = null,
+        ): String {
             // Guard against a literal </script> inside the bundle prematurely closing the tag.
             val safeBundle = bundleJs.replace("</script", "<\\/script")
             // The same hazard one tag over: a `</style` sequence would close the block early and spill
@@ -184,6 +209,24 @@ internal class BanxaWebCheckoutPresenter : BanxaCheckoutPresenter {
             val safeTheme = themeCss.replace("</style", "<\\/style")
             // JSON-encode the token so a quote or a </script> inside it cannot break out of the script.
             val tokenJson = JSONArray().put(clientToken).toString()
+            // A JS string literal, single-quoted like its neighbours. Validation leaves a font list as
+            // the only value that can carry a quote; escaping here keeps the literal intact whatever
+            // passes. Appended to the last built-in line, so with no theme the page does not change.
+            val themeDeclarations = BanxaTheme.declarations(theme)
+                .replace("\\", "\\\\")
+                .replace("'", "\\'")
+                .replace("</", "<\\/")
+            val themeLine = if (themeDeclarations.isEmpty()) "" else " '$themeDeclarations',"
+            // Primer derives some tokens from others (an input's background from the page background,
+            // the focus ring from the brand colour), and a derived token is worked out on the element
+            // that declares it. The stylesheet above declares them on `:root`, where the integrator's
+            // values are not set, so with a theme the defaults are declared again here, on the element
+            // the theme is on. Without a theme nothing is added.
+            val defaultTokens = if (themeDeclarations.isEmpty()) "" else defaultTokenDeclarations(themeCss)
+                .replace("\\", "\\\\")
+                .replace("'", "\\'")
+                .replace("</", "<\\/")
+            val defaultsLine = if (defaultTokens.isEmpty()) "" else "\n                  '$defaultTokens',"
             return """
             <!doctype html><html><head><meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -211,12 +254,12 @@ internal class BanxaWebCheckoutPresenter : BanxaCheckoutPresenter {
                 // version-fragile across two shadow boundaries. `--primer-size-*` is left alone:
                 // despite the name it sizes icons, and raising it stretches the card-network badge.
                 el.setAttribute('custom-styles', [
-                  'primer-checkout{',
+                  'primer-checkout{',$defaultsLine
                   '--primer-typography-body-medium-size:15px;',
                   '--primer-typography-body-small-size:13px;',
                   '--primer-space-medium:14px;',
                   '--primer-radius-base:10px;',
-                  '--primer-radius-button:12px;',
+                  '--primer-radius-button:12px;',$themeLine
                   '}'
                 ].join(''));
                 [

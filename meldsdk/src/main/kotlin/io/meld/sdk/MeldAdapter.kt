@@ -78,6 +78,14 @@ internal interface MeldAdapter {
     @Throws(MeldMountException::class)
     fun mount(order: MeldOrder, host: ViewGroup, handlers: MeldEventHandlers): MeldProviderSession
 
+    /**
+     * [mount] with the integrator's theme. Only an adapter whose surface can be themed overrides it;
+     * every other adapter mounts as it always has and the theme is ignored.
+     */
+    @Throws(MeldMountException::class)
+    fun mount(order: MeldOrder, host: ViewGroup, handlers: MeldEventHandlers, theme: MeldTheme?): MeldProviderSession =
+        mount(order, host, handlers)
+
     /** Present the order for the life of [activity], with no host view. Only an adapter that draws into none supports it. */
     @Throws(MeldMountException::class)
     fun mount(order: MeldOrder, activity: Activity, handlers: MeldEventHandlers): MeldProviderSession =

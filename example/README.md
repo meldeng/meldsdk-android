@@ -27,6 +27,16 @@ MELD_API_KEY=your_sandbox_key
 MELD_CUSTOMER_ID=customer_with_APPROVED_kyc
 # Optional — API host (no scheme). Defaults to api-sb.meld.io (sandbox). Use api-qa.meld.io for QA.
 MELD_API_HOST=api-qa.meld.io
+# Optional, demo only: mount the payment form with a deliberately loud theme, so it is obvious
+# whether the form took it. Applies to the Banxa card form.
+MELD_DEMO_THEME=1
+
+# Optional, demo only: what a Banxa card order needs. Its minimum is 20 USD, a quote for every
+# provider can fail on one of them, and Banxa wants the customer's acceptance of its agreements
+# sent on the order.
+MELD_AMOUNT=100
+MELD_PROVIDERS=BANXA
+MELD_ACCEPT_TERMS=1
 ```
 
 These are injected into `BuildConfig` at build time, so re-build after changing them. The app

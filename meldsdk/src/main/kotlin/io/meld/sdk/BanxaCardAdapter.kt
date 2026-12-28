@@ -73,6 +73,13 @@ internal class BanxaCardAdapter(
         order: MeldOrder,
         host: ViewGroup,
         handlers: MeldEventHandlers,
+    ): MeldProviderSession = mount(order, host, handlers, theme = null)
+
+    override fun mount(
+        order: MeldOrder,
+        host: ViewGroup,
+        handlers: MeldEventHandlers,
+        theme: MeldTheme?,
     ): MeldProviderSession {
         val clientToken = (order.paymentMethodResponseDetails?.get("sdkSessionToken") as? String)
             ?.takeIf { it.isNotEmpty() }
@@ -80,7 +87,7 @@ internal class BanxaCardAdapter(
                 "Banxa card order is missing sdkSessionToken, the Primer client token the checkout mounts " +
                     "from. The backend did not receive one from Banxa for this order.",
             )
-        return presenter.present(clientToken, order.id, host, handlers)
+        return presenter.present(clientToken, order.id, host, handlers, theme)
     }
 
     internal companion object {

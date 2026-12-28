@@ -4,9 +4,14 @@ import io.meld.sdk.MeldEnvironment
 import io.meld.sdk.MeldHeadlessPresentation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 import java.util.UUID
 
 // ⚠️ POC ONLY — DO NOT SHIP.
@@ -34,8 +39,12 @@ object DemoConfig {
 
     const val VERSION = "2026-05-01"
 
-    // Fixed corridor for the demo: 15 USD -> USDC, US, Uphold card.
-    const val SOURCE_AMOUNT = "15"
+    // Fixed corridor for the demo: 15 USD -> USDC, US, Uphold card. MELD_AMOUNT overrides the amount.
+    val SOURCE_AMOUNT: String = BuildConfig.MELD_AMOUNT.ifEmpty { "15" }
+
+    /** demo-only: providers to ask for quotes (`MELD_PROVIDERS=BANXA`). Empty asks every headless provider. */
+    val PROVIDERS: List<String> =
+        BuildConfig.MELD_PROVIDERS.split(",").map { it.trim().uppercase() }.filter { it.isNotEmpty() }
     const val SOURCE_CURRENCY = "USD"
     const val DESTINATION_CURRENCY = "USDC"
     const val COUNTRY = "US"
@@ -89,6 +98,7 @@ class OrderService {
             ),
         )
         if (DemoConfig.meldCustomerId.isNotEmpty()) body.put("customerId", DemoConfig.meldCustomerId)
+        if (DemoConfig.PROVIDERS.isNotEmpty()) body.put("serviceProviders", JSONArray(DemoConfig.PROVIDERS))
         val (status, data) = post("/payments/crypto/quote?integrationMode=HEADLESS", body)
         val json = JSONObject(data)
         val quotes = json.optJSONArray("quotes")
@@ -137,6 +147,14 @@ class OrderService {
                     put("destinationWalletAddress", wallet)
                     put("countryCode", DemoConfig.COUNTRY)
                     if (clientIP != null) put("clientIpAddress", clientIP)
+                    // demo-only: Banxa requires the customer's acceptance of its agreements on the order.
+                    // A real app sends the moment its user actually accepted them.
+                    if (BuildConfig.MELD_ACCEPT_TERMS) {
+                        val now = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+                            .apply { timeZone = TimeZone.getTimeZone("UTC") }
+                            .format(Date())
+                        put("verification", JSONObject(mapOf("agreementAcceptedAt" to now)))
+                    }
                 },
             )
             val (status, data) = post("/crypto/order/headless/onramp", body)

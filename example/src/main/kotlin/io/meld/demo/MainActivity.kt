@@ -65,6 +65,7 @@ import io.meld.sdk.MeldEventHandlers
 import io.meld.sdk.MeldOrder
 import io.meld.sdk.MeldReadiness
 import io.meld.sdk.MeldStatus
+import io.meld.sdk.MeldTheme
 import io.meld.sdk.MeldWidgetHandle
 import io.meld.sdk.requirements.MeldAgreementRequest
 import io.meld.sdk.requirements.MeldCollectRequest
@@ -86,6 +87,21 @@ import kotlin.coroutines.resume
 //   • OrderService.kt  — POC-only: creates the order by calling Meld directly. In a real app your
 //                        backend does this so the API key never ships in the app.
 // Anything tagged "demo-only" (status banner, event log, auto-close) is just for this example.
+
+// demo-only: a deliberately loud theme, so it is obvious at a glance whether the payment form took
+// it. Off unless MELD_DEMO_THEME=1 is set in local.properties or the environment at build time. A
+// real app passes its brand.
+private val DemoTheme: MeldTheme? = if (BuildConfig.MELD_DEMO_THEME) {
+    MeldTheme(
+        colors = MeldTheme.Colors(
+            primary = "#E11D48", background = "#FFF7ED", text = "#3B0764", border = "#F59E0B", error = "#7C2D12",
+        ),
+        borderRadius = 20.0,
+        fontFamily = "Georgia, serif",
+    )
+} else {
+    null
+}
 
 private val Bg = Color(0xFF2B2B28)
 private val Card = Color(0xFFF1F0EC)
@@ -441,7 +457,7 @@ private fun WidgetScreen(order: MeldOrder, events: EventLogState, onClose: () ->
                 val container = FrameLayout(ctx)
                 try {
                     container.tag = if (Meld.capabilities(order).embeddable) {
-                        Meld.mount(order, container, events.handlers(onClose))
+                        Meld.mount(order, container, events.handlers(onClose), DemoTheme)
                     } else {
                         Meld.mount(order, checkNotNull(ctx.activity()), events.handlers(onClose))
                     }

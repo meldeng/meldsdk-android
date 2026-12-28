@@ -28,6 +28,13 @@ android {
         buildConfigField("String", "MELD_API_KEY", "\"${secret("MELD_API_KEY")}\"")
         buildConfigField("String", "MELD_CUSTOMER_ID", "\"${secret("MELD_CUSTOMER_ID")}\"")
         buildConfigField("String", "MELD_API_HOST", "\"${secret("MELD_API_HOST")}\"")
+        // demo-only: MELD_DEMO_THEME=1 mounts the payment form with a deliberately loud theme.
+        buildConfigField("boolean", "MELD_DEMO_THEME", (secret("MELD_DEMO_THEME") == "1").toString())
+        // demo-only: the amount, the providers to quote, and whether to send the customer's acceptance
+        // of the provider's agreements on the order. A Banxa order needs all three (see README).
+        buildConfigField("String", "MELD_AMOUNT", "\"${secret("MELD_AMOUNT")}\"")
+        buildConfigField("String", "MELD_PROVIDERS", "\"${secret("MELD_PROVIDERS")}\"")
+        buildConfigField("boolean", "MELD_ACCEPT_TERMS", (secret("MELD_ACCEPT_TERMS") == "1").toString())
     }
 
     buildFeatures {

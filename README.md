@@ -77,6 +77,41 @@ branch on them. `requiresUserGesture` true means: mount from the customer's tap.
 
 All callbacks are invoked on the main thread.
 
+## Theming the payment form
+
+Pass a `MeldTheme` after the handlers to match the card form to your app. It is the same object on
+every Meld SDK (web, iOS, React Native), so one brand definition covers all of them.
+
+```kotlin
+val theme = MeldTheme(
+    colors = MeldTheme.Colors(
+        primary = "#E11D48",    // pay button, focus ring, loader
+        background = "#FFFFFF", // the form and its fields
+        text = "#111827",
+        border = "#D1D5DB",     // field border at rest
+        error = "#B91C1C",      // invalid-field border, error text and icon
+    ),
+    borderRadius = 12.0,        // fields and buttons, CSS px (0–64)
+    fontFamily = "Inter, sans-serif",
+)
+
+val handle = Meld.mount(order, host, handlers, theme)
+```
+
+- Every value is optional. Leave the theme out and the form looks exactly as it did before.
+- Colours are hex only (`#RGB`, `#RGBA`, `#RRGGBB`, `#RRGGBBAA`), `borderRadius` is a number from 0
+  to 64, and `fontFamily` takes letters, digits, spaces, commas, quotes, `-` and `_`. A value that
+  is not valid is skipped with a `Log.w` line (tag `MeldSDK`) and the provider's default is used for it; a bad theme
+  never throws and never stops the form from mounting.
+- The theme is read when the order mounts. Changing it afterwards does not restyle a form that is
+  already on screen.
+- It applies to the **Banxa card form**. The form is drawn in a WebView, so `fontFamily` must name
+  a font that WebView can resolve on the device; the form does not load fonts bundled in your app.
+- The Google Pay sheet and other providers' forms are not yours or Meld's to style and ignore it.
+  `Meld.mount(order, activity, handlers)` takes no theme, since no themeable surface mounts that way.
+- `MeldTheme.fromMap(map)` builds the theme from the JSON object the web and React Native SDKs take,
+  if your theme comes from a shared config.
+
 ## Events
 
 | Event | Fires when | Do |
