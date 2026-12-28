@@ -87,6 +87,15 @@ class MeldThemeTest {
     }
 
     @Test
+    fun `a font with a stray quote is refused with a warning`() {
+        listOf("Inter\"", "'Open Sans", "'Open Sans\", serif", "Inter, 'Open' Sans'").forEach {
+            val (resolved, warnings) = resolve(MeldTheme(fontFamily = it))
+            assertNull("$it must be refused", resolved)
+            assertEquals(listOf("fontFamily"), warnings)
+        }
+    }
+
+    @Test
     fun `a font list may carry quotes but nothing that ends a declaration`() {
         val quoted = "'Helvetica Neue', \"Open Sans\", sans-serif"
         assertEquals(quoted, resolve(MeldTheme(fontFamily = quoted)).first?.fontFamily)

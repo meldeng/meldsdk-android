@@ -91,6 +91,13 @@ internal data class MeldResolvedTheme(
         // (; { } < > \ / and parentheses) is refused outright.
         private val FONT_FAMILY = Regex("^[a-zA-Z0-9 ,'\"_-]{1,200}$")
 
+        // Each family in the list is bare, or wrapped in one matching pair of quotes. A stray quote
+        // would open a CSS string that never closes and swallow every declaration written after it.
+        private val FONT_NAME = Regex("^(?:[^'\"]*|'[^'\"]*'|\"[^'\"]*\")$")
+
+        internal fun isFontFamily(value: String): Boolean =
+            FONT_FAMILY.matches(value) && value.split(',').all { FONT_NAME.matches(it.trim()) }
+
         /** Null when [theme] is null or holds nothing valid, so a caller can treat both as "no theme". */
         internal fun resolve(
             theme: MeldTheme?,
@@ -113,7 +120,7 @@ internal data class MeldResolvedTheme(
                 if (it.isFinite() && it >= 0 && it <= MAX_RADIUS) it else null.also { warn("borderRadius") }
             }
             val font = theme.fontFamily?.trim()?.let {
-                if (FONT_FAMILY.matches(it)) it else null.also { warn("fontFamily") }
+                if (isFontFamily(it)) it else null.also { warn("fontFamily") }
             }
             val resolved = colors.copy(borderRadius = radius, fontFamily = font)
             return resolved.takeIf { it != MeldResolvedTheme() }
