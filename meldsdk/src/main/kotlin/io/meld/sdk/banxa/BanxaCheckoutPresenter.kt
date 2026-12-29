@@ -4,6 +4,7 @@ import android.view.ViewGroup
 import io.meld.sdk.MeldCapabilities
 import io.meld.sdk.MeldEventHandlers
 import io.meld.sdk.MeldProviderSession
+import io.meld.sdk.MeldTheme
 
 /**
  * How a Banxa order's capture surface is put on screen, given the Primer client token the order
@@ -43,11 +44,14 @@ internal interface BanxaCheckoutPresenter {
      *
      * @param host the view group an embedded surface renders into. A presenter that presents itself
      *   (a native sheet) may ignore it beyond taking its `context`.
+     * @param theme the integrator's theme, as given, or null. The presenter resolves and applies what
+     *   its surface can honour.
      */
     fun present(
         clientToken: String,
         orderId: String?,
         host: ViewGroup,
         handlers: MeldEventHandlers,
+        theme: MeldTheme?,
     ): MeldProviderSession
 }

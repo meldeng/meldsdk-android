@@ -256,6 +256,7 @@ class BanxaCardAdapterTest {
             orderId: String?,
             host: ViewGroup,
             handlers: MeldEventHandlers,
+            theme: MeldTheme?,
         ): MeldProviderSession {
             this.clientToken = clientToken
             this.orderId = orderId
